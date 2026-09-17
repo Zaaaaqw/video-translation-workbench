@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f2">
+  <title>视频翻译工作台</title>
+  <link rel="stylesheet" href="/static/studio.css">
+  <script src="/static/studio.js?v=1.9.9" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/studio" aria-label="视频翻译工作台首页">
+      <span class="brand-mark">L</span>
+      <span>视频翻译工作台</span>
+    </a>
+    <a class="legacy-link" href="/studio/legacy">高级工作台</a>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <span class="eyebrow">DOUYIN → TIKTOK</span>
+        <h1 id="page-title">一个链接，一键完成</h1>
+        <p>自动抓取高清原视频、识别中文口播、生成英文配音字幕，完成后直接进入发布。</p>
+      </div>
+      <div class="hero-status"><span class="status-dot"></span>后台任务可持续运行</div>
+    </section>
+
+    <section class="composer" aria-labelledby="composer-title">
+      <div class="section-heading">
+        <div>
+          <span class="step">01</span>
+          <h2 id="composer-title">粘贴抖音链接或分享文案</h2>
+        </div>
+        <span class="hint">Ctrl + Enter 开始</span>
+      </div>
+      <label class="visually-hidden" for="shareText">抖音链接或分享文案</label>
+      <textarea id="shareText" rows="4" placeholder="在这里粘贴抖音链接，或整段分享文案……" autocomplete="off"></textarea>
+
+      <fieldset class="modes">
+        <legend>选择处理方式</legend>
+        <label class="mode-card">
+          <input type="radio" name="workflowMode" value="smart" checked>
+          <span class="mode-icon">译</span>
+          <span><strong>智能处理</strong><small>有口播自动配音，无口播保留音乐</small></span>
+          <i aria-hidden="true"></i>
+        </label>
+        <label class="mode-card">
+          <input type="radio" name="workflowMode" value="original">
+          <span class="mode-icon">声</span>
+          <span><strong>保留原声</strong><small>保留视频音乐，只翻译发布文案</small></span>
+          <i aria-hidden="true"></i>
+        </label>
+        <label class="mode-card">
+          <input type="radio" name="workflowMode" value="trending">
+          <span class="mode-icon">♪</span>
+          <span><strong>热点音乐</strong><small>处理视频并推荐美国区热门歌曲</small></span>
+          <i aria-hidden="true"></i>
+        </label>
+      </fieldset>
+
+      <div class="start-bar">
+        <p id="composerMessage" role="status">默认使用高清画质和已保存的配音设置。</p>
+        <button id="startWorkflow" class="primary-action" type="button">
+          <span>开始处理</span><b aria-hidden="true">→</b>
+        </button>
+      </div>
+    </section>
+
+    <section class="tasks" aria-labelledby="tasks-title">
+      <div class="section-heading task-heading">
+        <div><span class="step">02</span><h2 id="tasks-title">任务中心</h2></div>
+        <button id="refreshJobs" class="icon-button" type="button" aria-label="刷新任务">↻</button>
+      </div>
+      <nav class="tabs" aria-label="任务筛选">
+        <button class="tab active" type="button" data-filter="all">全部 <span id="countAll">0</span></button>
+        <button class="tab" type="button" data-filter="processing">处理中 <span id="countProcessing">0</span></button>
+        <button class="tab" type="button" data-filter="ready">待发布 <span id="countReady">0</span></button>
+        <button class="tab" type="button" data-filter="completed">已完成 <span id="countCompleted">0</span></button>
+      </nav>
+      <div id="taskList" class="task-list" aria-live="polite">
+        <div class="empty-state"><span>◇</span><strong>还没有任务</strong><p>粘贴一个抖音链接，第一条视频很快就会出现在这里。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="jobDrawer" class="drawer" aria-labelledby="drawerTitle">
+    <div class="drawer-head">
+      <div><span class="eyebrow">VIDEO DETAILS</span><h2 id="drawerTitle">视频详情</h2></div>
+      <button id="closeDrawer" class="icon-button" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </dialog>
+
+  <template id="taskTemplate">
+    <article class="task-row">
+      <button class="task-main" type="button">
+        <span class="task-thumb" aria-hidden="true">▶</span>
+        <span class="task-copy"><strong class="task-title"></strong><small class="task-meta"></small></span>
+      </button>
+      <div class="task-progress"><span><i></i></span><small></small></div>
+      <span class="task-status"></span>
+      <div class="task-actions"></div>
+    </article>
+  </template>
+</body>
+</html>

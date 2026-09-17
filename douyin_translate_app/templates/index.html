@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>视频翻译工作台</title>
+  <style>
+    :root {
+      --bg: #f3f5f1; --ink: #16211d; --muted: #6d7772; --card: #fff;
+      --line: #dfe5df; --accent: #ff385c; --accent-dark: #db2448;
+      --green: #0f8b67; --danger: #b4233e; --soft: #eef2ee; --shadow: 0 12px 36px rgba(29,45,37,.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:15px/1.55 Inter,"PingFang SC","Microsoft YaHei",sans-serif; }
+    header { background:linear-gradient(130deg,#12201a,#20372e); color:#fff; padding:34px 28px 32px; }
+    .wrap { max-width:1180px; margin:0 auto; }
+    h1 { margin:0 0 7px; font-size:clamp(26px,4vw,40px); letter-spacing:-.03em; }
+    header p { margin:0; color:#c9d6cf; }
+    .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:20px 0; }
+    .select-all { display:flex; align-items:center; gap:7px; padding:8px 10px; color:var(--muted); font-size:13px; font-weight:700; cursor:pointer; }
+    input[type="checkbox"] { width:18px; height:18px; accent-color:var(--accent); cursor:pointer; }
+    button { border:0; border-radius:11px; padding:10px 15px; font-weight:700; cursor:pointer; transition:.16s ease; }
+    button:hover { transform:translateY(-1px); }
+    button:disabled { cursor:wait; opacity:.55; transform:none; }
+    .primary { color:#fff; background:var(--accent); box-shadow:0 6px 18px rgba(255,56,92,.22); }
+    .primary:hover { background:var(--accent-dark); }
+    .secondary { color:var(--ink); background:#fff; border:1px solid var(--line); }
+    .ghost { color:var(--green); background:#e9f5f1; }
+    .danger { color:#fff; background:var(--danger); box-shadow:0 6px 18px rgba(180,35,62,.16); }
+    .danger:hover { background:#951c33; }
+    .status { margin-left:auto; color:var(--muted); font-size:13px; }
+    .capture-box { margin:20px 0 14px; padding:17px; background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); }
+    .capture-title { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:9px; }
+    .capture-title strong { font-size:16px; }
+    .capture-title span,.capture-message { color:var(--muted); font-size:12px; }
+    .capture-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:stretch; }
+    .capture-row textarea { min-height:74px; resize:vertical; }
+    .capture-mode-actions { display:grid; gap:8px; min-width:205px; }
+    .capture-mode-actions button { width:100%; }
+    .capture-options { display:flex; gap:13px; align-items:center; flex-wrap:wrap; margin-top:9px; color:var(--muted); font-size:12px; }
+    .capture-options label { display:flex; gap:7px; align-items:center; cursor:pointer; }
+    .capture-message.error-text { color:#a71936; }
+    .directory { display:grid; grid-template-columns:auto minmax(220px,1fr) auto; gap:10px; align-items:center; margin:-6px 0 20px; padding:13px 14px; background:#fff; border:1px solid var(--line); border-radius:13px; }
+    .directory label { font-weight:800; white-space:nowrap; }
+    .directory input { width:100%; min-width:0; border:1px solid var(--line); border-radius:9px; padding:9px 11px; color:var(--ink); background:#fafbfa; font:inherit; }
+    .directory input:focus { outline:2px solid rgba(15,139,103,.18); border-color:var(--green); }
+    .voice-settings { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:-7px 0 20px; padding:12px 14px; background:#eef4f1; border:1px solid #d7e3dc; border-radius:13px; }
+    .voice-settings label { color:var(--muted); font-size:13px; font-weight:800; }
+    .voice-settings select,.voice-settings input { border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:#fff; font:inherit; }
+    .voice-settings input { width:78px; }
+    .voice-settings .audio-toggle { display:inline-flex; align-items:center; gap:6px; color:var(--ink); }
+    .voice-settings .audio-toggle input { width:auto; margin:0; }
+    .voice-settings input[type="range"] { width:120px; padding:0; accent-color:var(--accent); }
+    .voice-settings output { min-width:34px; color:var(--green); font-size:12px; font-weight:800; }
+    .grid { display:grid; gap:16px; padding-bottom:50px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; }
+    .card-head { display:flex; justify-content:space-between; gap:20px; padding:20px 22px 14px; border-bottom:1px solid var(--line); }
+    .head-actions { display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .head-actions button { padding:6px 10px; font-size:12px; }
+    .card-title { display:grid; grid-template-columns:auto minmax(0,1fr); gap:11px; align-items:start; min-width:0; }
+    .item-check { margin-top:5px; }
+    .card h2 { margin:0 0 4px; font-size:20px; }
+    .meta { color:var(--muted); font-size:12px; word-break:break-all; }
+    .badge { align-self:flex-start; white-space:nowrap; padding:5px 9px; border-radius:99px; background:#fff2f4; color:var(--accent-dark); font-size:12px; font-weight:800; }
+    .badge.done { background:#e8f5ef; color:var(--green); }
+    .content { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; padding:18px 22px 22px; }
+    .panel { min-width:0; }
+    .label { display:block; margin:0 0 7px; color:var(--muted); font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+    .source { background:var(--soft); border-radius:12px; padding:12px; max-height:220px; overflow:auto; white-space:pre-wrap; }
+    textarea { width:100%; min-height:96px; resize:vertical; border:1px solid var(--line); border-radius:12px; padding:11px 12px; color:var(--ink); background:#fff; font:inherit; }
+    textarea.transcript { min-height:176px; }
+    textarea:focus { outline:2px solid rgba(15,139,103,.2); border-color:var(--green); }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .empty { padding:55px 22px; text-align:center; color:var(--muted); background:#fff; border:1px dashed #cbd3cd; border-radius:18px; }
+    .error { color:#a71936; background:#fff0f3; border:1px solid #ffd1da; padding:10px 12px; border-radius:10px; margin:10px 0 0; }
+    video { width:100%; max-height:240px; border-radius:12px; margin-bottom:12px; background:#111; }
+    .video-label { display:block; margin:0 0 6px; color:var(--muted); font-size:12px; font-weight:800; }
+    .dubbed-video { border:2px solid #8fd4bc; }
+    .no-video { margin:8px 0; padding:8px 10px; color:#8a6230; background:#fff8e9; border-radius:9px; font-size:12px; }
+    .hashtags { min-height:48px; }
+    .tiktok-bar { display:flex; justify-content:space-between; gap:18px; align-items:center; margin:-7px 0 20px; padding:16px 18px; background:#171717; color:#fff; border-radius:14px; }
+    .tiktok-bar h3 { margin:0 0 3px; font-size:16px; }
+    .tiktok-bar p { margin:0; color:#bfc7c3; font-size:12px; }
+    .tiktok-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    .tiktok-actions .account-name { color:#70e3bc; font-weight:800; }
+    .tiktok-connect { background:#fff; color:#171717; }
+    .tiktok-disconnect { background:#343434; color:#fff; border:1px solid #555; }
+    .tiktok-publish { color:#fff; background:#161616; }
+    .tiktok-publish:hover { background:#303030; }
+    .modal-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; background:rgba(7,15,11,.72); }
+    .modal-backdrop[hidden] { display:none; }
+    .publish-modal { width:min(820px,100%); max-height:92vh; overflow:auto; background:#fff; border-radius:20px; box-shadow:0 24px 80px rgba(0,0,0,.3); }
+    .modal-head { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; gap:16px; align-items:center; padding:18px 22px; background:#fff; border-bottom:1px solid var(--line); }
+    .modal-head h2 { margin:0; font-size:21px; }
+    .modal-close { width:36px; height:36px; padding:0; background:var(--soft); font-size:21px; }
+    .modal-body { padding:20px 22px 24px; }
+    .publish-preview { display:grid; grid-template-columns:250px minmax(0,1fr); gap:20px; }
+    .publish-preview video { max-height:430px; margin:0; }
+    .publish-account { margin-bottom:13px; padding:10px 12px; background:#eef7f3; border-radius:10px; font-weight:800; }
+    .publish-field { display:block; margin-bottom:14px; }
+    .publish-field > span { display:block; margin-bottom:6px; color:var(--muted); font-size:12px; font-weight:800; }
+    .publish-field select { width:100%; border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit; background:#fff; }
+    .music-head { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:10px; }
+    .music-head strong { font-size:14px; }
+    .music-badge { padding:4px 8px; color:#355d9c; background:#e3ebff; border-radius:999px; font-size:11px; font-weight:800; }
+    .music-inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .music-inline button { padding:8px 11px; font-size:12px; }
+    .auto-pipeline-notice { flex:1 1 420px; padding:9px 11px; border-radius:10px; color:#0d7558; background:#e8f7f1; font-size:12px; font-weight:800; }
+    .us-music-block { margin:12px 0 16px; padding:13px; border:1px solid #c9d8f5; border-radius:13px; background:#f5f8ff; }
+    .us-music-grid { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; }
+    .us-music-grid input,.us-music-grid select { width:100%; min-width:0; padding:9px; border:1px solid var(--line); border-radius:9px; background:#fff; }
+    .us-music-result { margin-top:9px; color:#3f5877; font-size:12px; line-height:1.55; white-space:pre-wrap; }
+    .publish-options { display:grid; gap:9px; margin:14px 0; }
+    .publish-options label { display:flex; gap:9px; align-items:flex-start; color:#34433c; cursor:pointer; }
+    .publish-options label.disabled { opacity:.5; cursor:not-allowed; }
+    .commercial-block { margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fafbfa; }
+    .commercial-title { display:flex; gap:9px; align-items:flex-start; font-weight:800; cursor:pointer; }
+    .commercial-choices { display:grid; gap:9px; margin:11px 0 0 27px; }
+    .commercial-choices[hidden] { display:none; }
+    .commercial-notice { margin-top:10px; padding:9px 10px; color:#5f5025; background:#fff7d7; border-radius:9px; font-size:12px; }
+    .policy-declaration { margin:12px 0; padding:11px 12px; background:#f1f5f3; border-radius:10px; color:#34433c; font-size:12px; }
+    .policy-declaration a { color:var(--green); font-weight:800; }
+    .publish-notice { padding:10px 12px; color:#5f5025; background:#fff7d7; border-radius:10px; font-size:12px; }
+    .publish-submit { width:100%; margin-top:14px; padding:13px; color:#fff; background:#161616; }
+    .publish-result { margin-top:10px; color:var(--muted); font-size:13px; white-space:pre-wrap; }
+    .site-footer { padding:8px 20px 32px; text-align:center; color:var(--muted); font-size:13px; }
+    .site-footer a { color:var(--green); margin:0 8px; text-decoration:none; font-weight:700; }
+    .site-footer a:hover { text-decoration:underline; }
+    @media (max-width:780px) { .content{grid-template-columns:1fr}.status{width:100%;margin-left:0}.card-head{flex-direction:column}.directory,.capture-row,.publish-preview{grid-template-columns:1fr}.directory label{font-size:12px}.tiktok-bar.tiktok-actions{justify-content:flex-start} }
+
+    /* Focused workspace: neutral canvas, compact controls, progressive disclosure. */
+    :root { --bg:#f6f7f8; --ink:#202b31; --muted:#78848c; --line:#e7eaed; --accent:#197c65; --accent-dark:#12614e; --shadow:none; }
+    header { background:#fff; color:var(--ink); padding:24px 24px 18px; border-bottom:1px solid var(--line); }
+    header h1 { font-size:24px; font-weight:700; }
+    header p { color:var(--muted); font-size:13px; }
+    main.wrap { padding:0 20px; max-width:1160px; }
+    .workflow { display:flex; gap:28px; padding:20px 0 2px; font-size:13px; color:#66737b; }
+    .workflow b { display:inline-grid; place-items:center; width:25px; height:25px; margin-right:6px; color:#197c65; background:#e6f1ed; border-radius:50%; font-size:11px; }
+    .primary,.danger { box-shadow:none; }
+    .capture-box,.card { box-shadow:none; border-radius:12px; }
+    .settings-group { margin:8px 0; border:1px solid var(--line); border-radius:10px; background:#fff; }
+    summary { cursor:pointer; font-size:13px; color:#5d6d75; padding:12px 14px; }
+    summary:hover { color:#197c65; }
+    .settings-group > div,.settings-group > section { margin:0; border:0; border-top:1px solid var(--line); border-radius:0 0 10px 10px; background:#fff; box-shadow:none; }
+    .settings-group .tiktok-bar { color:var(--ink); }
+    .settings-group .tiktok-bar p { color:var(--muted); }
+    .inline-settings summary { padding:4px 8px; }
+    .inline-settings[open] { flex-basis:100%; }
+    .inline-settings[open] label { display:inline-flex; margin:6px 12px 2px 0; }
+    .toolbar { margin:14px 0; gap:8px; }
+    .toolbar button { font-size:12px; padding:9px 12px; }
+    .toolbar .danger,.head-actions .danger { background:#fff; color:#a06565; border:1px solid var(--line); }
+    .status { font-size:11px; flex-basis:100%; }
+    .grid { margin-top:20px; }
+    .card-head { padding:16px 18px; }
+    .card h2 { font-size:16px; font-weight:600; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .content { grid-template-columns:minmax(220px,300px) minmax(0,1fr); padding:18px; gap:26px; }
+    .media-panel video { width:100%; height:360px; object-fit:contain; background:#111; }
+    .media-quality { font-size:12px; color:var(--muted); }
+    .source { background:#f6f8f9; border-radius:8px; font-size:13px; max-height:125px; }
+    textarea.transcript { min-height:155px; font-size:14px; line-height:1.65; }
+    .card-details { border-top:1px solid var(--line); margin-top:14px; }
+    .card-details summary { padding-left:0; }
+    .card-details textarea { margin-bottom:8px; }
+    .primary-actions { margin:12px 0; }
+    .label { letter-spacing:0; margin:8px 0; text-transform:none; }
+    @media(max-width:780px) { .content{grid-template-columns:1fr}.workflow{gap:10px;font-size:11px;flex-wrap:wrap}.capture-title{align-items:flex-start;flex-direction:column}.capture-mode-actions{min-width:0}.media-panel video{height:310px} }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <h1>视频翻译工作台</h1>
+    <p>从视频里的说话内容生成英文配音与字幕。分享文案单独保留为发布副标题。</p>
+  </div></header>
+  <main class="wrap">
+    <nav class="workflow" aria-label="制作流程"><span><b>01</b> 抓取原画</span><span><b>02</b> 翻译口播</span><span><b>03</b> 生成英文视频</span><span><b>04</b> 选音乐并发布</span></nav>
+    <section class="capture-box">
+      <div class="capture-title"><strong>导入本人原创视频</strong><span>粘贴链接后选择“分步处理”或“一键全自动”</span></div>
+      <div class="capture-row">
+        <textarea id="douyinShare" spellcheck="false" placeholder="粘贴抖音短链、完整链接或整段分享文案，然后选择右侧处理方式"></textarea>
+        <div class="capture-mode-actions">
+          <button class="secondary" id="captureStepByStep">分步处理：只抓取原画</button>
+          <button class="primary" id="captureVideo">一键全自动 Sandbox</button>
+        </div>
+      </div>
+      <div class="capture-options">
+        <span class="auto-pipeline-notice">分步处理只把原画导入素材库，之后在视频卡片依次完成翻译、生成、选音乐和发布；全自动模式会直接提交 SELF_ONLY。执行导入表示你确认拥有素材发布权。</span>
+        <details class="inline-settings"><summary>抓取设置</summary><label>抓取算法 <select id="manualCaptureStrategy"><option value="fast">极速</option><option value="balanced" selected>原画优先 · 推荐</option><option value="browser">浏览器兜底</option></select></label>
+        <label>下载线程 <input id="manualDownloadWorkers" type="number" value="4" min="1" max="8" style="width:54px" /></label></details>
+        <span class="capture-message" id="captureMessage">等待链接；分步模式默认只执行第 1 步</span>
+      </div>
+    </section>
+    <div class="toolbar">
+      <button class="primary" id="translateSelected" disabled>翻译选中口播</button>
+      <button class="ghost" id="dubSelected" disabled>生成选中英文成片</button>
+      <button class="danger" id="deleteSelected" disabled>删除选中视频</button>
+      <label class="select-all"><input type="checkbox" id="selectAll" /> 全选</label>
+      <button class="secondary" id="translateAll">翻译全部口播</button>
+      <button class="secondary" id="refresh">重新扫描</button>
+      <span class="status" id="status">正在读取素材…</span>
+    </div>
+    <details class="settings-group"><summary>视频目录</summary>
+    <div class="directory">
+      <label for="libraryRoot">视频目录</label>
+      <input id="libraryRoot" type="text" spellcheck="false" placeholder="例如：./captures" />
+      <button class="ghost" id="saveRoot">应用并扫描</button>
+    </div>
+    </details>
+    <details class="settings-group"><summary>配音与画质设置 · 默认高保真 / 保留原音乐</summary>
+    <div class="voice-settings">
+      <label for="voiceName">英文配音</label>
+      <select id="voiceName">
+        <option value="en-US-AriaNeural-Female">Aria · 女声</option>
+        <option value="en-US-JennyNeural-Female">Jenny · 女声</option>
+        <option value="en-US-EmmaNeural-Female">Emma · 女声</option>
+        <option value="en-US-GuyNeural-Male">Guy · 男声</option>
+        <option value="en-US-AndrewNeural-Male">Andrew · 男声</option>
+        <option value="en-US-BrianNeural-Male">Brian · 男声</option>
+      </select>
+      <label for="voiceRate">语速</label>
+      <input id="voiceRate" type="number" value="1.12" min="0.6" max="1.8" step="0.05" />
+      <label for="videoQuality">成片清晰度</label>
+      <select id="videoQuality">
+        <option value="standard">标准 · 生成较快</option>
+        <option value="high" selected>原分辨率 · 高保真</option>
+        <option value="ultra">超清 · 文件较大</option>
+      </select>
+      <label for="subtitleMode">字幕来源</label>
+      <select id="subtitleMode">
+        <option value="speech" selected>视频内口播 · 按原声时间轴</option>
+
+      </select>
+      <label for="asrModel">本地识别模型</label>
+      <select id="asrModel">
+        <option value="auto" selected>自动 · GPU 优先</option>
+        <option value="small">Small · CPU 快速</option>
+        <option value="medium">Medium · 更准确</option>
+        <option value="turbo">Turbo · GPU 高速</option>
+      </select>
+      <label for="videoEncoder">编码器</label>
+      <select id="videoEncoder">
+        <option value="auto" selected>自动 · GPU 优先</option>
+        <option value="gpu">GPU 硬件编码</option>
+        <option value="cpu">CPU 兼容编码</option>
+      </select>
+      <label class="audio-toggle"><input id="preserveOriginalAudio" type="checkbox" checked /><span>保留原声（音乐及人声）</span></label>
+      <label for="originalAudioVolume">原音乐音量</label>
+      <input id="originalAudioVolume" type="range" value="28" min="0" max="100" step="1" />
+      <output id="originalAudioVolumeValue" for="originalAudioVolume">28%</output>
+      <label class="audio-toggle"><input id="duckOriginalAudio" type="checkbox" checked /><span>旁白时自动压低原声</span></label>
+      <span class="meta">保持原始分辨率和帧率；默认保留原声中的音乐，英文旁白出现时自动降低原声音量</span>
+    </div>
+    </details>
+    <details class="settings-group"><summary>发布账号 · TikTok</summary>
+    <section class="tiktok-bar" id="tiktokBar">
+      <div><h3>TikTok Sandbox 发布</h3><p id="tiktokStatus">正在读取连接状态…</p></div>
+      <div class="tiktok-actions" id="tiktokActions"></div>
+    </section>
+    </details>
+    <section class="grid" id="grid"></section>
+  </main>
+  <footer class="site-footer">
+    <a href="/">官方网站</a>
+    <span>© 2026 视频翻译工作台</span>
+    <a href="/privacy">隐私政策 / Privacy Policy</a>
+    <a href="/terms">服务条款 / Terms of Service</a>
+  </footer>
+  <div class="modal-backdrop" id="tiktokModal" hidden>
+    <section class="publish-modal" role="dialog" aria-modal="true" aria-labelledby="publishTitle">
+      <div class="modal-head"><h2 id="publishTitle">发布到 TikTok</h2><button class="modal-close" id="closePublish" aria-label="关闭">×</button></div>
+      <div class="modal-body">
+        <div class="publish-account" id="publishAccount">正在读取 TikTok 创作者信息…</div>
+        <div class="publish-preview">
+          <video id="publishVideo" controls preload="metadata"></video>
+          <div>
+            <label class="publish-field"><span>英文文案（可编辑，最多 2200 UTF-16 字符）</span><textarea id="publishCaption"></textarea></label>
+            <label class="publish-field"><span>隐私级别（Sandbox 自动选择 SELF_ONLY）</span><select id="publishPrivacy"><option value="">正在读取隐私级别…</option></select></label>
+            <div class="us-music-block">
+              <div class="music-head"><strong>AI 美国区热歌搜索与选曲</strong><span class="music-badge">US · 每 6 小时更新</span></div>
+              <div class="us-music-grid">
+                <input id="usMusicSearch" placeholder="搜索曲名、歌手或风格" />
+                <button class="secondary" id="refreshUsMusic" type="button">更新美国榜</button>
+                <select id="usMusicSelect"><option value="">正在读取美国热歌…</option></select>
+                <button class="secondary" id="recommendUsMusic" type="button">AI 按视频匹配</button>
+              </div>
+              <div class="us-music-result" id="usMusicResult">榜单用于发现美国当前热歌；最终在 TikTok Studio 原生音乐搜索中核对可用版本。</div>
+              <div class="music-inline"><button class="secondary" id="studioWithUsMusic" type="button" disabled>Studio 搜索并预选此歌</button><a href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/music/pc/en?countryCode=US&amp;period=7" target="_blank" rel="noopener">打开 TikTok 美国趋势页</a></div>
+            </div>
+            <div class="publish-options">
+              <label id="commentLabel"><input type="checkbox" id="allowComment" /> 允许评论</label>
+              <label id="duetLabel"><input type="checkbox" id="allowDuet" /> 允许 Duet</label>
+              <label id="stitchLabel"><input type="checkbox" id="allowStitch" /> 允许 Stitch</label>
+              <label><input type="checkbox" id="isAigc" checked /> 标记含 AI 生成的英文配音</label>
+            </div>
+            <div class="commercial-block">
+              <label class="commercial-title"><input type="checkbox" id="commercialDisclosure" /> 内容披露：此内容推广本人、品牌、产品或服务</label>
+              <div class="commercial-choices" id="commercialChoices" hidden>
+                <label><input type="checkbox" id="brandOrganic" /> Your brand（推广本人或自己的业务）</label>
+                <label><input type="checkbox" id="brandContent" /> Branded content（付费合作或推广第三方品牌）</label>
+                <div class="commercial-notice" id="commercialNotice">请选择 Your brand、Branded content 或两者。</div>
+              </div>
+            </div>
+            <div class="publish-options">
+              <label><input type="checkbox" id="confirmOwnership" /> 我确认拥有该视频、音频和文案的发布权</label>
+              <label><input type="checkbox" id="confirmPublish" /> 我已预览内容并明确同意现在发送到 TikTok</label>
+              <label><input type="checkbox" id="confirmTikTokPolicies" /> <span id="postingDeclaration">By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>.</span></label>
+            </div>
+            <div class="publish-notice">Sandbox/未审核客户端使用 SELF_ONLY 测试。提交后 TikTok 仍需数分钟处理。</div>
+            <button class="publish-submit" id="confirmTikTokPublish" disabled>确认并发布</button>
+            <div class="publish-result" id="publishResult"></div>
+            <div id="publishRecovery" hidden><a class="secondary" href="/api/tiktok/oauth/start">重新连接 TikTok</a><p class="meta">只恢复发布账号连接；现有成片和字幕保留。</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+    const grid = document.querySelector('#grid');
+    const statusEl = document.querySelector('#status');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+    let items = [];
+    let tiktokAccount = {};
+    let tiktokStudio = {};
+    let publishingVideoId = '';
+    let publishingCreator = null;
+    let publishingVideoDuration = 0;
+    let publishingItem = null;
+    let usHotSongs = [];
+    let usMusicRecommendations = [];
+    let publishingCard = null;
+    let videoObserver = null;
+
+    async function api(url, options={}) {
+      const response = await fetch(url, {headers:{'Content-Type':'application/json'}, ...options});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        let detail = data.detail;
+        if (Array.isArray(detail)) {
+          detail = detail.map(item => {
+            const field = Array.isArray(item.loc) ? item.loc.filter(value => value !== 'body').join('.') : '';
+            return [field, item.msg].filter(Boolean).join('：');
+          }).join('；');
+        } else if (detail && typeof detail === 'object') {
+          detail = detail.message || JSON.stringify(detail);
+        }
+        const gatewayMessage = [502,503,504,524].includes(response.status)
+          ? `连接服务暂时中断（HTTP ${response.status}），请稍后重试。已有成片保留，请先查看任务状态，避免重复提交。`
+          : `请求失败：${response.status}`;
+        const error = new Error(detail || gatewayMessage);
+        error.status = response.status;
+        error.code = data.detail?.code || '';
+        error.action = data.detail?.action || '';
+        if (error.action === 'reconnect_tiktok') showTikTokReconnect(error.message);
+        throw error;
+      }
+      return data;
+    }
+
+    function showTikTokReconnect(message) {
+      tiktokAccount = {...tiktokAccount, connected:false, needs_reconnect:true, connection_error:message};
+      publishingCreator = null;
+      document.querySelector('#confirmTikTokPublish').disabled = true;
+      document.querySelector('#publishPrivacy').innerHTML = '<option value="">重新连接后读取隐私选项</option>';
+      document.querySelector('#publishAccount').textContent = 'TikTok 登录授权待恢复';
+      document.querySelector('#publishRecovery').hidden = false;
+      renderTikTokAccount();
+      updatePublishingAvailability();
+      const settings = document.querySelector('#tiktokBar').closest('details');
+      if (settings) settings.open = true;
+    }
+
+    function wait(milliseconds) {
+      return new Promise(resolve => setTimeout(resolve, milliseconds));
+    }
+
+    async function runTranslationJob(videoIds, {force=false, onProgress=()=>{}}={}) {
+      let job = await api('/api/translation-jobs', {
+        method: 'POST',
+        body: JSON.stringify({
+          video_ids: videoIds,
+          asr_model: document.querySelector("#asrModel").value,
+          force,
+          workers: 3
+        })
+      });
+      onProgress(job);
+      while (job.status === 'queued' || job.status === 'running') {
+        await wait(1800);
+        job = await api(`/api/translation-jobs/${encodeURIComponent(job.job_id)}`);
+        onProgress(job);
+      }
+      if (job.status === 'failed') throw new Error(job.message || '翻译任务失败');
+      return job;
+    }
+
+    async function runCaptureJob(payload, onProgress=()=>{}) {
+      let job = await api('/api/capture-jobs', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      onProgress(job);
+      while (job.status === 'queued' || job.status === 'running') {
+        await wait(1500);
+        job = await api(`/api/capture-jobs/${encodeURIComponent(job.job_id)}`);
+        onProgress(job);
+      }
+      if (job.status === 'failed') throw new Error(job.message || '抓取任务失败');
+      return job.result;
+    }
+
+    async function runDubJob(videoIds, {voiceName, voiceRate, quality, subtitleMode, asrModel, encoder, preserveOriginalAudio, originalAudioVolume, duckOriginalAudio, force=false, onProgress=()=>{}}) {
+      let job = await api('/api/dub-jobs', {
+        method: 'POST',
+        body: JSON.stringify({
+          video_ids: videoIds,
+          voice_name: voiceName,
+          voice_rate: voiceRate,
+          quality,
+          subtitle_mode: subtitleMode,
+          asr_model: asrModel,
+          encoder,
+          preserve_original_audio: preserveOriginalAudio,
+          original_audio_volume: originalAudioVolume,
+          duck_original_audio: duckOriginalAudio,
+          force
+        })
+      });
+      onProgress(job);
+      while (job.status === 'queued' || job.status === 'running') {
+        await wait(2000);
+        job = await api(`/api/dub-jobs/${encodeURIComponent(job.job_id)}`);
+        onProgress(job);
+      }
+      if (job.status === 'failed') throw new Error(job.message || '成片任务失败');
+      return job;
+    }
+
+    function automaticDubOptions() {
+      return {
+        voiceName: document.querySelector('#voiceName').value,
+        voiceRate: Number(document.querySelector('#voiceRate').value || 1.12),
+        quality: document.querySelector('#videoQuality').value || 'high',
+        subtitleMode: 'speech',
+        asrModel: document.querySelector('#asrModel').value || 'auto',
+        encoder: document.querySelector('#videoEncoder').value || 'auto',
+        preserveOriginalAudio: true,
+        originalAudioVolume: Number(document.querySelector('#originalAudioVolume').value || 28) / 100,
+        duckOriginalAudio: true,
+        force: false,
+      };
+    }
+
+    async function submitSandboxAutomatically(videoId, onProgress=()=>{}) {
+      let job = await api(`/api/tiktok/sandbox-auto-publish/${encodeURIComponent(videoId)}`, {method:'POST'});
+      onProgress(job);
+      while (job.status === 'queued' || job.status === 'running') {
+        await wait(1800);
+        job = await api(`/api/tiktok/sandbox-auto-publish/${encodeURIComponent(videoId)}`);
+        onProgress(job);
+      }
+      if (job.status === 'failed') throw new Error(job.message || 'Sandbox 发布初始化失败');
+      return job;
+    }
+
+    async function monitorAutomaticPublish(videoId, message, attempt=0) {
+      try {
+        const response = await api(`/api/tiktok/publish-status/${encodeURIComponent(videoId)}`);
+        const job = response.job || {};
+        const status = job.status || 'PROCESSING_UPLOAD';
+        message.textContent = `TikTok Sandbox：${status}${job.fail_reason ? ` · ${job.fail_reason}` : ''}`;
+        if (status === 'PUBLISH_COMPLETE') {
+          message.textContent = `完成：视频 ${videoId} 已发布到 TikTok Sandbox（仅自己可见）`;
+          await load();
+          return;
+        }
+        if (status === 'FAILED' || attempt >= 90) return;
+        setTimeout(() => monitorAutomaticPublish(videoId, message, attempt + 1), 4000);
+      } catch (err) {
+        if (attempt < 90) setTimeout(() => monitorAutomaticPublish(videoId, message, attempt + 1), 5000);
+        else message.textContent = `发布状态查询：${err.message}`;
+      }
+    }
+
+    function translationOf(item) { return item.translation || {}; }
+    function render() {
+      if (!items.length) {
+        grid.innerHTML = '<div class="empty">还没有视频。把抖音链接粘贴到上方，选择“分步处理：只抓取原画”。</div>';
+        return;
+      }
+      grid.innerHTML = items.map(item => {
+        const t = translationOf(item);
+        const tags = (t.hashtags || []).join(' ');
+        return `<article class="card" data-id="${esc(item.video_id)}">
+          <div class="card-head">
+            <div class="card-title"><input class="item-check" type="checkbox" aria-label="选择视频 ${esc(item.video_id)}" /><div><h2>${esc(item.caption_zh || '未命名视频')}</h2><div class="meta">视频 ID：${esc(item.video_id)} · ${t.transcript_source === 'video_speech' ? '文案来源：视频口播' : '分享文字已保留 · 待识别口播'}</div></div></div>
+            <div class="head-actions">
+              <span class="badge ${t.transcript_source === 'video_speech' ? 'done' : ''}">${t.transcript_source === 'video_speech' ? '口播已翻译' : '待识别口播'}</span>
+              <span class="badge done published-status" ${item.workflow_status === 'published' ? '' : 'hidden'}>已发布 · 手动标记</span>
+              <button class="secondary mark-published" type="button" aria-pressed="${item.workflow_status === 'published'}" title="仅记录本地工作台状态，不改变 TikTok 发布结果">${item.workflow_status === 'published' ? '取消已发布标记' : '标记已发布'}</button>
+              <button class="danger delete" type="button">删除视频</button>
+            </div>
+          </div>
+          <div class="content">
+            <div class="panel media-panel">
+              ${item.dubbed ? `<span class="video-label">英文成片</span><video class="dubbed-video lazy-video" controls preload="none" data-src="/api/dubbed-media/${encodeURIComponent(item.video_id)}?v=${encodeURIComponent(item.dubbed_version || '1')}"></video><details class="card-details"><summary>对照原视频</summary>` : ''}
+              ${item.has_video ? `<span class="video-label">原视频</span><video class="lazy-video" controls preload="none" data-src="/api/media/${encodeURIComponent(item.video_id)}?v=${encodeURIComponent(item.video_version || '1')}"></video>` : '<div class="no-video">请先导入视频文件</div>'}
+              ${item.dubbed ? '</details>' : ''}
+              <p class="media-quality">正在读取实际分辨率…</p>
+              <button class="secondary upgrade-source" ${item.source_url ? '' : 'disabled'}>检查并重抓高清源</button>
+            </div>
+            <div class="panel">
+              <span class="label">视频内口播 · 中文</span>
+              <div class="source spoken-zh">${esc(t.speech_transcript_zh || '尚未识别。点击下方“识别并翻译口播”，直接读取视频里的说话内容。')}</div>
+              <span class="label" style="margin-top:14px">视频内口播 · 英文</span>
+              <textarea class="transcript" readonly aria-label="从视频口播识别的英文稿" placeholder="英文口播将显示在这里">${esc(t.speech_transcript_en || (t.transcript_source === 'video_speech' ? t.transcript_en : '') || '')}</textarea>
+              <div class="actions primary-actions">
+                <button class="primary translate">${t.transcript_source === 'video_speech' ? '② 重新翻译口播' : '② 识别并翻译口播'}</button>
+                <button class="ghost dub" ${item.has_video ? '' : 'disabled'}>${item.dubbed ? '③ 重新生成英文视频' : '③ 生成英文视频'}</button>
+              </div>
+              <div class="message" role="status"></div>
+              <details class="card-details"><summary>发布副标题与话题 · 原分享文案保留</summary>
+                <span class="label">原分享文字 / 副标题</span><div class="source">${esc(item.caption_zh)}</div>
+                <label class="label">英文发布副标题</label><textarea class="caption">${esc(t.caption_en || '')}</textarea>
+                <label class="label">发布话题</label><textarea class="hashtags">${esc(tags)}</textarea>
+                <div class="actions"><button class="secondary save" ${item.translation ? '' : 'disabled'}>保存发布副标题</button><button class="ghost copy" ${item.translation ? '' : 'disabled'}>复制发布副标题</button></div>
+              </details>
+              <details class="card-details"><summary>④ 选择音乐并发布到 TikTok</summary><div class="actions">
+                <button class="tiktok-publish" ${item.dubbed && tiktokAccount.connected ? '' : 'disabled'}>打开选曲与发布设置</button>
+                <button class="secondary studio-assist" ${item.dubbed && tiktokStudio.available ? '' : 'disabled'}>TikTok Studio 原生选曲发布</button>
+              </div></details>
+            </div>
+          </div>
+        </article>`;
+      }).join('');
+      bindCards();
+      activateLazyVideos();
+    }
+
+    function activateLazyVideos() {
+      if (videoObserver) videoObserver.disconnect();
+      const videos = [...document.querySelectorAll('video.lazy-video[data-src]')];
+      const activate = video => {
+        if (!video.hasAttribute('src')) {
+          video.src = video.dataset.src;
+          video.preload = 'metadata';
+        }
+      };
+      videos.forEach(video => {
+        video.addEventListener('loadedmetadata', () => {
+          const card = video.closest('.card');
+          const sizes = [...card.querySelectorAll('video')].filter(v => v.videoWidth).map(v => `${v.classList.contains('dubbed-video') ? '成片' : '原片'} ${v.videoWidth}×${v.videoHeight}`);
+          card.querySelector('.media-quality').textContent = sizes.join(' · ') + (Math.min(video.videoWidth, video.videoHeight) < 1080 && !video.classList.contains('dubbed-video') ? ' · 此源低于1080p，可检查高清源' : '');
+        });
+        video.addEventListener('pointerenter', () => activate(video), {once:true});
+        video.addEventListener('focus', () => activate(video), {once:true});
+      });
+      if (!('IntersectionObserver' in window)) {
+        videos.forEach(activate);
+        return;
+      }
+      videoObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          activate(entry.target);
+          videoObserver.unobserve(entry.target);
+        });
+      }, {rootMargin:'700px 0px'});
+      videos.forEach(video => videoObserver.observe(video));
+    }
+
+    function updatePublishingAvailability() {
+      document.querySelectorAll('.card').forEach(card => {
+        const item = items.find(value => value.video_id === card.dataset.id) || {};
+        card.querySelector('.tiktok-publish').disabled = !(item.dubbed && tiktokAccount.connected);
+        card.querySelector('.studio-assist').disabled = !(item.dubbed && tiktokStudio.available);
+      });
+    }
+
+    async function load(forceRefresh=false) {
+      statusEl.textContent = '正在扫描素材…';
+      const listPromise = api(`/api/items${forceRefresh ? '?refresh=true' : ''}`);
+      const accountPromise = api('/api/tiktok/account');
+      const studioPromise = api('/api/tiktok/studio-health');
+      const list = await listPromise;
+      items = list.items;
+      const provider = list.translation_provider || {};
+      const speech = (list.video_pipeline || {}).speech_recognition || {};
+      document.querySelector('#libraryRoot').value = list.library_root;
+      statusEl.textContent = `${list.count} 条素材 · ${items.filter(i => i.translation?.transcript_source === "video_speech").length} 条口播已翻译 · ${provider.configured ? provider.model : '翻译服务待配置'} · ${speech.configured ? `本地识别 ${speech.default_model}` : '本地识别待安装'}`;
+      render();
+      const [accountResult, studioResult] = await Promise.allSettled([accountPromise, studioPromise]);
+      tiktokAccount = accountResult.status === 'fulfilled' ? accountResult.value : {};
+      tiktokStudio = studioResult.status === 'fulfilled' ? studioResult.value : {};
+      renderTikTokAccount();
+      updatePublishingAvailability();
+    }
+
+    function showMessage(card, text, error=false) {
+      const el = card.querySelector('.message');
+      el.className = error ? 'message error' : 'message';
+      el.textContent = text;
+    }
+
+    function bindCards() {
+      document.querySelectorAll('.card').forEach(card => {
+        const id = card.dataset.id;
+        const item = items.find(value => value.video_id === id) || {};
+        card.querySelector('.mark-published').onclick = async e => {
+          e.target.disabled = true;
+          try {
+            const nextStatus = item.workflow_status === 'published' ? 'auto' : 'published';
+            const result = await api(`/api/items/${encodeURIComponent(id)}/status`, {method:'PUT', body:JSON.stringify({status:nextStatus})});
+            Object.assign(item, result.item);
+            const published = item.workflow_status === 'published';
+            card.querySelector('.published-status').hidden = !published;
+            e.target.textContent = published ? '取消已发布标记' : '标记已发布';
+            e.target.setAttribute('aria-pressed', String(published));
+            showMessage(card, published ? '已标记为已发布（本地记录）' : '已取消已发布标记');
+          } catch(err) { showMessage(card, err.message, true); }
+          finally { e.target.disabled = false; }
+        };
+        card.querySelector('.upgrade-source').onclick = async e => {
+          if (!item.source_url) return;
+          if (!window.confirm('重新检查此作品的高清地址并下载？现有分享文案与英文成片保留，较低分辨率源不会覆盖更高分辨率原片。')) return;
+          e.target.disabled = true;
+          try {
+            await runCaptureJob({share_text:item.source_url,force:true,strategy:'balanced',download_workers:4}, job => showMessage(card, job.message || '正在检查高清源…'));
+            await load(true);
+          } catch (err) { showMessage(card, err.message, true); e.target.disabled = false; }
+        };
+        card.querySelector('.translate').onclick = async e => {
+          e.target.disabled = true; showMessage(card, '翻译任务已提交到后台…');
+          try {
+            await runTranslationJob([id], {
+              force: true,
+              onProgress: job => showMessage(card, job.message || `翻译进度 ${job.progress || 0}%`)
+            });
+            await load();
+          }
+          catch (err) { showMessage(card, err.message, true); e.target.disabled = false; }
+        };
+        card.querySelector('.save').onclick = async e => {
+          const payload = {
+            caption_en: card.querySelector('.caption').value.trim(),
+            transcript_en: card.querySelector('.transcript').value.trim() || item.translation?.transcript_en || '',
+            hashtags: card.querySelector('.hashtags').value.split(/[\s,，]+/).filter(Boolean)
+          };
+          e.target.disabled = true;
+          try { await api(`/api/translation/${id}`, {method:'PUT', body:JSON.stringify(payload)}); showMessage(card,'修改已保存'); await load(); }
+          catch (err) { showMessage(card,err.message,true); e.target.disabled = false; }
+        };
+        card.querySelector('.copy').onclick = async () => {
+          const caption = card.querySelector('.caption').value.trim();
+          const tags = card.querySelector('.hashtags').value.trim();
+          await navigator.clipboard.writeText([caption,tags].filter(Boolean).join('\n\n'));
+          showMessage(card,'TikTok 英文文案已复制');
+        };
+        card.querySelector('.tiktok-publish').onclick = () => openTikTokPublish(item, card);
+        card.querySelector('.studio-assist').onclick = () => launchStudioAssist(item, card);
+        card.querySelector('.dub').onclick = async e => {
+          const voice_name = document.querySelector('#voiceName').value;
+          const voice_rate = Number(document.querySelector('#voiceRate').value || 1.12);
+          const quality = document.querySelector('#videoQuality').value;
+          const subtitle_mode = document.querySelector('#subtitleMode').value;
+          const asr_model = document.querySelector('#asrModel').value;
+          const encoder = document.querySelector('#videoEncoder').value;
+          const preserve_original_audio = document.querySelector('#preserveOriginalAudio').checked;
+          const original_audio_volume = Number(document.querySelector('#originalAudioVolume').value || 28) / 100;
+          const duck_original_audio = document.querySelector('#duckOriginalAudio').checked;
+          e.target.disabled = true;
+          showMessage(card, `正在生成${quality === 'ultra' ? '超清' : quality === 'high' ? '高清' : '标准'}英文成片，保持源视频分辨率和帧率…`);
+          try {
+            const result = await runDubJob([id], {
+              voiceName: voice_name,
+              voiceRate: voice_rate,
+              quality,
+              subtitleMode: subtitle_mode,
+              asrModel: asr_model,
+              encoder,
+              preserveOriginalAudio: preserve_original_audio,
+              originalAudioVolume: original_audio_volume,
+              duckOriginalAudio: duck_original_audio,
+              force: item.dubbed,
+              onProgress: job => showMessage(card, `${job.message || '正在生成英文成片'} · ${job.progress || 0}%`)
+            });
+            if (result.failure_count) throw new Error(result.errors?.[0] || '成片生成失败');
+            await load();
+          } catch(err) { showMessage(card,err.message,true); e.target.disabled = false; }
+        };
+        card.querySelector('.delete').onclick = async e => {
+          const title = item.caption_zh || `视频 ${id}`;
+          if (!window.confirm(`确定删除“${title}”吗？\n\n原视频、英文成片、字幕、配音和翻译记录会一起删除。此操作不可撤销。`)) return;
+          e.target.disabled = true;
+          showMessage(card, '正在删除视频及相关文件…');
+          try {
+            const result = await api(`/api/items/${encodeURIComponent(id)}`, {method:'DELETE'});
+            statusEl.textContent = `${result.message} · 释放 ${formatBytes(result.freed_bytes)}`;
+            await load();
+          } catch(err) { showMessage(card,err.message,true); e.target.disabled = false; }
+        };
+        card.querySelector('.item-check').onchange = updateSelection;
+      });
+      updateSelection();
+    }
+
+    function renderTikTokAccount() {
+      const status = document.querySelector('#tiktokStatus');
+      const actions = document.querySelector('#tiktokActions');
+      if (!tiktokAccount.configured) {
+        status.textContent = `API 凭据待配置 · Studio 辅助发布：${tiktokStudio.available ? '可用' : '不可用'}`;
+        actions.innerHTML = '<span class="meta">服务端凭据待配置</span>';
+        return;
+      }
+      if (!tiktokAccount.connected) {
+        const mode = tiktokAccount.oauth_mode === 'DESKTOP' ? '本地桌面 OAuth' : '公网 Web OAuth';
+        status.textContent = `${tiktokAccount.connection_error || `Sandbox 已配置，尚未连接目标 TikTok 账号（${mode}）`} · Studio 辅助发布：${tiktokStudio.available ? '可用' : '不可用'}`;
+        actions.innerHTML = `<button class="tiktok-connect" id="connectTikTok">${tiktokAccount.needs_reconnect ? '重新连接 TikTok' : '连接 TikTok'}</button>`;
+        document.querySelector('#connectTikTok').onclick = () => { window.location.href='/api/tiktok/oauth/start'; };
+        return;
+      }
+      const profile = tiktokAccount.profile || {};
+      const name = profile.display_name || tiktokAccount.open_id || '已连接账号';
+      status.textContent = `已授权范围：${tiktokAccount.scope || '读取中'} · Studio 辅助发布：${tiktokStudio.available ? '可用' : '不可用'}`;
+      actions.innerHTML = `<span class="account-name">${esc(name)}</span><button class="tiktok-disconnect" id="disconnectTikTok">断开连接</button>`;
+      document.querySelector('#disconnectTikTok').onclick = async () => {
+        if (!window.confirm('确定断开当前 TikTok 测试账号吗？')) return;
+        await api('/api/tiktok/disconnect', {method:'POST'});
+        await load();
+      };
+    }
+
+    async function pollStudioAssist(jobId, card, attempt=0) {
+      try {
+        const response = await api(`/api/tiktok/studio-status/${encodeURIComponent(jobId)}`);
+        const job = response.job || {};
+        showMessage(card, `Studio：${job.message || job.status}`);
+        if (['FAILED'].includes(job.status) || attempt >= 450) return;
+        if (job.status === 'AWAITING_USER_CONFIRMATION') return;
+        setTimeout(() => pollStudioAssist(jobId, card, attempt + 1), 2000);
+      } catch(err) { showMessage(card, err.message, true); }
+    }
+
+    async function launchStudioAssist(item, card) {
+      const caption = [card.querySelector('.caption').value.trim(), card.querySelector('.hashtags').value.trim()].filter(Boolean).join('\n\n');
+      if (!window.confirm('将启动独立 Edge 并把英文成片与文案带到 TikTok Studio。\n\n请在浏览器内核对“所有人可见”和视频预览，最后由你点击 Post。')) return;
+      showMessage(card, '正在启动 TikTok Studio 辅助发布浏览器…');
+      try {
+        const response = await api(`/api/tiktok/studio-assist/${encodeURIComponent(item.video_id)}`, {
+          method:'POST', body:JSON.stringify({caption, visibility:'everyone'})
+        });
+        showMessage(card, response.message);
+        pollStudioAssist(response.job.job_id, card);
+      } catch(err) { showMessage(card, err.message, true); }
+    }
+
+    const privacyNames = {
+      PUBLIC_TO_EVERYONE: '所有人可见',
+      MUTUAL_FOLLOW_FRIENDS: '互关好友可见',
+      FOLLOWER_OF_CREATOR: '粉丝可见',
+      SELF_ONLY: '仅自己可见（Sandbox 测试）'
+    };
+
+    function selectedUsHotSong() {
+      const id = document.querySelector('#usMusicSelect').value;
+      return usHotSongs.find(song => String(song.id) === String(id)) || null;
+    }
+
+    function renderUsHotSongs(songs, message='') {
+      usHotSongs = songs || [];
+      const select = document.querySelector('#usMusicSelect');
+      select.innerHTML = '<option value="">请选择美国区热歌</option>';
+      usHotSongs.forEach(song => {
+        const option = document.createElement('option');
+        option.value = song.id;
+        option.textContent = `#${song.rank} · ${song.title} — ${song.artist}`;
+        select.appendChild(option);
+      });
+      document.querySelector('#studioWithUsMusic').disabled = !selectedUsHotSong();
+      if (message) document.querySelector('#usMusicResult').textContent = message;
+    }
+
+    function filterUsHotSongs() {
+      const query = document.querySelector('#usMusicSearch').value.trim().toLowerCase();
+      const filtered = !query ? usHotSongs : usHotSongs.filter(song =>
+        [song.title, song.artist, ...(song.genres || [])].join(' ').toLowerCase().includes(query)
+      );
+      const current = usHotSongs;
+      const select = document.querySelector('#usMusicSelect');
+      select.innerHTML = '<option value="">请选择美国区热歌</option>';
+      filtered.forEach(song => {
+        const option = document.createElement('option');
+        option.value = song.id;
+        option.textContent = `#${song.rank} · ${song.title} — ${song.artist}`;
+        select.appendChild(option);
+      });
+      usHotSongs = current;
+      document.querySelector('#studioWithUsMusic').disabled = true;
+      document.querySelector('#usMusicResult').textContent = `找到 ${filtered.length} 首；选择后可在 TikTok Studio 搜索。`;
+    }
+
+    async function loadUsHotSongs(refresh=false) {
+      const result = document.querySelector('#usMusicResult');
+      const button = document.querySelector('#refreshUsMusic');
+      button.disabled = true;
+      result.textContent = refresh ? '正在更新美国区热歌…' : '正在读取美国区热歌缓存…';
+      try {
+        const response = await api(`/api/music/us-hot?limit=100&refresh=${refresh ? 'true' : 'false'}`);
+        renderUsHotSongs(response.songs || [], `${response.source} · ${response.count} 首 · AI：${response.ai?.music_match_model || '待配置'}\n${response.usage_note || ''}${response.refresh_warning ? `\n更新提示：${response.refresh_warning}` : ''}`);
+      } catch (err) {
+        renderUsHotSongs([], err.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function recommendUsMusic() {
+      if (!publishingVideoId) return;
+      const result = document.querySelector('#usMusicResult');
+      const button = document.querySelector('#recommendUsMusic');
+      button.disabled = true;
+      result.textContent = 'AI 正在根据画面主题、英文口播和美国榜单选曲…';
+      try {
+        const response = await api(`/api/music/us-hot/recommend/${encodeURIComponent(publishingVideoId)}`, {
+          method:'POST', body:JSON.stringify({query:'', refresh:false, limit:5})
+        });
+        usMusicRecommendations = response.recommendations || [];
+        renderUsHotSongs(usMusicRecommendations, usMusicRecommendations.map((song,index) => `${index+1}. ${song.title} — ${song.artist}（${song.match_score}）\n${song.match_reason}`).join('\n'));
+        if (usMusicRecommendations[0]) document.querySelector('#usMusicSelect').value = usMusicRecommendations[0].id;
+        document.querySelector('#studioWithUsMusic').disabled = !selectedUsHotSong();
+      } catch (err) {
+        result.textContent = err.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function launchStudioWithUsMusic() {
+      const song = selectedUsHotSong();
+      if (!song || !publishingItem || !publishingCard) return;
+      const caption = document.querySelector('#publishCaption').value.trim();
+      if (!window.confirm(`将打开 TikTok Studio，搜索并尝试预选：\n${song.title} — ${song.artist}\n\n请试听版本并由你点击 Post。`)) return;
+      const result = document.querySelector('#publishResult');
+      result.textContent = `正在启动 Studio 并搜索：${song.title} — ${song.artist}`;
+      try {
+        const response = await api(`/api/tiktok/studio-assist/${encodeURIComponent(publishingItem.video_id)}`, {
+          method:'POST', body:JSON.stringify({
+            caption, visibility:'everyone',
+            music_query:song.tiktok_search_query || `${song.title} ${song.artist}`,
+            music_title:song.title, music_artist:song.artist
+          })
+        });
+        result.textContent = response.message;
+        pollStudioAssist(response.job.job_id, publishingCard);
+      } catch (err) { result.textContent = err.message; }
+    }
+
+
+    function setInteraction(id, labelId, disabled) {
+      const input = document.querySelector(id);
+      const label = document.querySelector(labelId);
+      input.checked = false;
+      input.disabled = Boolean(disabled);
+      label.classList.toggle('disabled', Boolean(disabled));
+    }
+
+    function updateCommercialDisclosure() {
+      const enabled = document.querySelector('#commercialDisclosure').checked;
+      const choices = document.querySelector('#commercialChoices');
+      const yourBrand = document.querySelector('#brandOrganic');
+      const branded = document.querySelector('#brandContent');
+      choices.hidden = !enabled;
+      if (!enabled) {
+        yourBrand.checked = false;
+        branded.checked = false;
+      }
+
+      const privacy = document.querySelector('#publishPrivacy');
+      [...privacy.options].forEach(option => {
+        if (option.value === 'SELF_ONLY') {
+          option.disabled = Boolean(enabled && branded.checked);
+          option.title = option.disabled ? 'Branded content visibility cannot be set to private.' : '';
+        }
+      });
+      if (enabled && branded.checked && privacy.value === 'SELF_ONLY') {
+        privacy.value = '';
+      }
+
+      const notice = document.querySelector('#commercialNotice');
+      if (!enabled || (!yourBrand.checked && !branded.checked)) {
+        notice.textContent = 'You need to indicate if your content promotes yourself, a third party, or both.';
+      } else if (branded.checked) {
+        notice.textContent = "Your video will be labeled as 'Paid partnership'.";
+      } else {
+        notice.textContent = "Your video will be labeled as 'Promotional content'.";
+      }
+
+      const musicUrl = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en';
+      const brandUrl = 'https://www.tiktok.com/legal/page/global/bc-policy/en';
+      document.querySelector('#postingDeclaration').innerHTML = branded.checked
+        ? `By posting, you agree to TikTok's <a href="${brandUrl}" target="_blank" rel="noopener">Branded Content Policy</a> and <a href="${musicUrl}" target="_blank" rel="noopener">Music Usage Confirmation</a>.`
+        : `By posting, you agree to TikTok's <a href="${musicUrl}" target="_blank" rel="noopener">Music Usage Confirmation</a>.`;
+    }
+
+    function publishFormState() {
+      const disclosure = document.querySelector('#commercialDisclosure').checked;
+      const yourBrand = document.querySelector('#brandOrganic').checked;
+      const branded = document.querySelector('#brandContent').checked;
+      const privacy = document.querySelector('#publishPrivacy').value;
+      const maxDuration = Number(publishingCreator?.max_video_post_duration_sec || 0);
+      const durationValid = publishingVideoDuration > 0 && (!maxDuration || publishingVideoDuration <= maxDuration + 0.05);
+      return {
+        commercialValid: !disclosure || yourBrand || branded,
+        privacyValid: Boolean(privacy) && !(branded && privacy === 'SELF_ONLY'),
+        captionValid: document.querySelector('#publishCaption').value.length <= 2200,
+        durationValid,
+        sandboxAccountValid: !(publishingCreator?.privacy_level_options || []).includes('PUBLIC_TO_EVERYONE'),
+        consentValid: document.querySelector('#confirmOwnership').checked
+          && document.querySelector('#confirmPublish').checked
+          && document.querySelector('#confirmTikTokPolicies').checked,
+      };
+    }
+
+    function updatePublishEligibility() {
+      updateCommercialDisclosure();
+      const state = publishFormState();
+      document.querySelector('#confirmTikTokPublish').disabled = !(
+        publishingVideoId && publishingCreator && state.commercialValid
+        && state.privacyValid && state.captionValid && state.durationValid && state.sandboxAccountValid && state.consentValid
+      );
+      return state;
+    }
+
+    async function openTikTokPublish(item, card) {
+      publishingVideoId = item.video_id;
+      publishingCreator = null;
+      publishingVideoDuration = 0;
+      publishingItem = item;
+      publishingCard = card;
+      const modal = document.querySelector('#tiktokModal');
+      const result = document.querySelector('#publishResult');
+      const submit = document.querySelector('#confirmTikTokPublish');
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      submit.disabled = true;
+      document.querySelector('#publishRecovery').hidden = true;
+      result.textContent = '正在获取最新 TikTok 创作者信息…';
+      document.querySelector('#publishVideo').src = `/api/dubbed-media/${encodeURIComponent(item.video_id)}?v=${encodeURIComponent(item.dubbed_version || '1')}`;
+      const translation = item.translation || {};
+      const tags = (translation.hashtags || []).join(' ');
+      document.querySelector('#publishCaption').value = translation.tiktok_caption || [translation.caption_en, tags].filter(Boolean).join('\n\n');
+      document.querySelector('#publishPrivacy').innerHTML = '<option value="">请选择隐私级别</option>';
+      document.querySelector('#usMusicSearch').value = '';
+      usMusicRecommendations = [];
+      loadUsHotSongs(false);
+      ['#allowComment','#allowDuet','#allowStitch','#commercialDisclosure','#brandOrganic','#brandContent','#confirmOwnership','#confirmPublish','#confirmTikTokPolicies'].forEach(id => document.querySelector(id).checked=false);
+      document.querySelector('#isAigc').checked = true;
+      updateCommercialDisclosure();
+      try {
+        const response = await api('/api/tiktok/creator-info', {method:'POST'});
+        const creator = response.creator || {};
+        publishingCreator = creator;
+        document.querySelector('#publishAccount').textContent = `发布账号：${creator.creator_nickname || creator.creator_username || 'TikTok Creator'} · 最长 ${creator.max_video_post_duration_sec || '?'} 秒`;
+        const privacy = document.querySelector('#publishPrivacy');
+        (creator.privacy_level_options || []).forEach(value => {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = privacyNames[value] || value;
+          privacy.appendChild(option);
+        });
+        setInteraction('#allowComment', '#commentLabel', creator.comment_disabled);
+        setInteraction('#allowDuet', '#duetLabel', creator.duet_disabled);
+        setInteraction('#allowStitch', '#stitchLabel', creator.stitch_disabled);
+        const privacyOptions = creator.privacy_level_options || [];
+        privacy.value = privacyOptions.includes('SELF_ONLY') ? 'SELF_ONLY' : '';
+        document.querySelector('#allowComment').checked = !creator.comment_disabled;
+        document.querySelector('#allowDuet').checked = false;
+        document.querySelector('#allowStitch').checked = false;
+        document.querySelector('#confirmOwnership').checked = true;
+        document.querySelector('#confirmPublish').checked = true;
+        document.querySelector('#confirmTikTokPolicies').checked = true;
+        updatePublishEligibility();
+        const sandboxAccountPrivate = !privacyOptions.includes('PUBLIC_TO_EVERYONE');
+        result.textContent = !sandboxAccountPrivate
+          ? '检测到当前 TikTok 账号是公开账号。未审核 Sandbox 发布要求目标账号开启私人账号。请在 TikTok 手机端进入：个人资料 → ☰ → 设置与隐私 → 隐私 → 开启“私人账号”，然后重新打开本窗口。'
+          : (privacy.value
+            ? 'Sandbox 参数已自动填写：仅自己可见、允许评论、AI 配音标记和三项确认已设置。请预览后可直接提交。'
+            : '当前账号没有 SELF_ONLY 隐私选项，请刷新 Sandbox 目标用户授权。');
+      } catch (err) {
+        publishingCreator = null;
+        submit.disabled = true;
+        result.textContent = err.message;
+        showMessage(card, err.message, true);
+      }
+    }
+
+    function closeTikTokPublish() {
+      document.querySelector('#tiktokModal').hidden = true;
+      document.querySelector('#publishVideo').pause();
+      document.querySelector('#publishVideo').removeAttribute('src');
+      document.body.style.overflow = '';
+      publishingVideoId = '';
+      publishingCreator = null;
+      publishingVideoDuration = 0;
+      publishingItem = null;
+      publishingCard = null;
+    }
+
+    document.querySelector('#closePublish').onclick = closeTikTokPublish;
+    document.querySelector('#tiktokModal').onclick = event => {
+      if (event.target.id === 'tiktokModal') closeTikTokPublish();
+    };
+
+    document.querySelector('#publishVideo').addEventListener('loadedmetadata', event => {
+      publishingVideoDuration = Number(event.target.duration || 0);
+      const state = updatePublishEligibility();
+      if (!state.durationValid && publishingCreator) {
+        const maxDuration = Number(publishingCreator.max_video_post_duration_sec || 0);
+        document.querySelector('#publishResult').textContent = maxDuration
+          ? `视频时长 ${publishingVideoDuration.toFixed(1)} 秒，超过当前账号允许的 ${maxDuration} 秒。`
+          : '视频时长读取异常，请重新打开发布窗口。';
+      }
+    });
+    document.querySelector('#publishVideo').addEventListener('error', () => {
+      publishingVideoDuration = 0;
+      document.querySelector('#confirmTikTokPublish').disabled = true;
+      document.querySelector('#publishResult').textContent = '视频预览加载失败，请重新打开发布窗口。';
+    });
+    ['#publishCaption','#publishPrivacy','#allowComment','#allowDuet','#allowStitch','#isAigc','#commercialDisclosure','#brandOrganic','#confirmOwnership','#confirmPublish','#confirmTikTokPolicies'].forEach(selector => {
+      document.querySelector(selector).addEventListener('input', updatePublishEligibility);
+      document.querySelector(selector).addEventListener('change', updatePublishEligibility);
+    });
+    document.querySelector('#brandContent').addEventListener('change', () => {
+      document.querySelector('#confirmTikTokPolicies').checked = false;
+      updatePublishEligibility();
+    });
+    document.querySelector('#refreshUsMusic').onclick = () => loadUsHotSongs(true);
+    document.querySelector('#recommendUsMusic').onclick = recommendUsMusic;
+    document.querySelector('#studioWithUsMusic').onclick = launchStudioWithUsMusic;
+    document.querySelector('#usMusicSearch').addEventListener('input', filterUsHotSongs);
+    document.querySelector('#usMusicSelect').addEventListener('change', () => {
+      const song = selectedUsHotSong();
+      document.querySelector('#studioWithUsMusic').disabled = !song;
+      if (song) document.querySelector('#usMusicResult').textContent = `${song.title} — ${song.artist}
+Studio 将搜索：${song.tiktok_search_query}`;
+    });
+
+    async function pollTikTokStatus(videoId, attempt=0) {
+      const result = document.querySelector('#publishResult');
+      try {
+        const response = await api(`/api/tiktok/publish-status/${encodeURIComponent(videoId)}`);
+        const job = response.job || {};
+        const status = job.status || 'PROCESSING_UPLOAD';
+        const uploaded = Number(job.uploaded_bytes || 0);
+        const total = Number(job.total_bytes || 0);
+        const progress = total ? ` · ${(uploaded / total * 100).toFixed(0)}%` : '';
+        result.textContent = `发布状态：${status}${progress}${job.fail_reason ? `\n${job.fail_reason}` : ''}`;
+        if (status === 'PUBLISH_COMPLETE') {
+          result.textContent += '\nTikTok 已完成发布。';
+          return;
+        }
+        if (status === 'FAILED' || attempt >= 60) return;
+        setTimeout(() => pollTikTokStatus(videoId, attempt + 1), 4000);
+      } catch(err) {
+        result.textContent = `状态查询：${err.message}`;
+      }
+    }
+
+    document.querySelector('#confirmTikTokPublish').onclick = async event => {
+      const result = document.querySelector('#publishResult');
+      const privacy = document.querySelector('#publishPrivacy').value;
+      const state = updatePublishEligibility();
+      if (!publishingVideoId) return;
+      if (!privacy) { result.textContent='请手动选择隐私级别。'; return; }
+      if (!state.captionValid) { result.textContent='TikTok 英文文案超过 2200 个 UTF-16 字符。'; return; }
+      if (!state.durationValid) { result.textContent='视频时长不符合当前账号的发布范围。'; return; }
+      if (!state.sandboxAccountValid) { result.textContent='当前 TikTok 账号是公开账号。请先在手机端“设置与隐私 → 隐私”中开启私人账号，再重新打开发布窗口。'; return; }
+      if (!state.commercialValid) { result.textContent='请说明商业内容推广本人、第三方或两者。'; return; }
+      if (!state.privacyValid) { result.textContent='品牌合作内容的可见范围不可设为仅自己。'; return; }
+      if (!document.querySelector('#confirmOwnership').checked) { result.textContent='请确认拥有内容发布权。'; return; }
+      if (!document.querySelector('#confirmPublish').checked) { result.textContent='请预览视频并明确同意发送到 TikTok。'; return; }
+      if (!document.querySelector('#confirmTikTokPolicies').checked) { result.textContent='请确认 TikTok 发布声明。'; return; }
+      const commercialDisclosure = document.querySelector('#commercialDisclosure').checked;
+      const brandedContent = commercialDisclosure && document.querySelector('#brandContent').checked;
+      const payload = {
+        title: document.querySelector('#publishCaption').value.trim(),
+        privacy_level: privacy,
+        allow_comment: document.querySelector('#allowComment').checked,
+        allow_duet: document.querySelector('#allowDuet').checked,
+        allow_stitch: document.querySelector('#allowStitch').checked,
+        is_aigc: document.querySelector('#isAigc').checked,
+        commercial_disclosure: commercialDisclosure,
+        brand_organic_toggle: commercialDisclosure && document.querySelector('#brandOrganic').checked,
+        brand_content_toggle: brandedContent,
+        ownership_confirmed: true,
+        publish_consent: true,
+        music_usage_confirmed: true,
+        branded_content_policy_confirmed: brandedContent
+      };
+      event.target.disabled = true;
+      result.textContent = '正在初始化发布并上传英文成片（保留原视频音乐，不叠加本地 BGM）…';
+      const videoId = publishingVideoId;
+      try {
+        const response = await api(`/api/tiktok/publish/${encodeURIComponent(videoId)}`, {method:'POST', body:JSON.stringify(payload)});
+        result.textContent = `发布任务已提交，publish_id：${response.job.publish_id}\nTikTok 正在处理…`;
+        publishingVideoId = '';
+        pollTikTokStatus(videoId);
+      } catch(err) {
+        result.textContent = err.message;
+        updatePublishEligibility();
+      }
+    };
+
+    function selectedIds() {
+      return [...document.querySelectorAll('.card')]
+        .filter(card => card.querySelector('.item-check').checked)
+        .map(card => card.dataset.id);
+    }
+
+    function updateSelection() {
+      const checks = [...document.querySelectorAll('.item-check')];
+      const selected = checks.filter(check => check.checked).length;
+      document.querySelector('#translateSelected').disabled = selected === 0;
+      document.querySelector('#dubSelected').disabled = selected === 0;
+      document.querySelector('#deleteSelected').disabled = selected === 0;
+      document.querySelector('#translateSelected').textContent = selected ? `翻译选中视频（${selected}）` : '翻译选中视频';
+      document.querySelector('#deleteSelected').textContent = selected ? `删除选中视频（${selected}）` : '删除选中视频';
+      const all = document.querySelector('#selectAll');
+      all.checked = checks.length > 0 && selected === checks.length;
+      all.indeterminate = selected > 0 && selected < checks.length;
+    }
+
+    function formatBytes(value) {
+      const bytes = Number(value || 0);
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+      return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
+    }
+
+    document.querySelector('#refresh').onclick = () => load(true).catch(err => statusEl.textContent=err.message);
+
+    function setCaptureModeButtonsDisabled(disabled) {
+      document.querySelector('#captureStepByStep').disabled = disabled;
+      document.querySelector('#captureVideo').disabled = disabled;
+    }
+
+    document.querySelector('#captureStepByStep').onclick = async () => {
+      const share_text = document.querySelector('#douyinShare').value.trim();
+      const message = document.querySelector('#captureMessage');
+      if (!share_text) {
+        message.className = 'capture-message error-text';
+        message.textContent = '请先粘贴抖音链接或整段分享文案';
+        return;
+      }
+      setCaptureModeButtonsDisabled(true);
+      message.className = 'capture-message';
+      message.textContent = '① 正在抓取原画视频…';
+      try {
+        const result = await runCaptureJob({
+          share_text,
+          force:false,
+          strategy:document.querySelector('#manualCaptureStrategy').value,
+          download_workers:Number(document.querySelector('#manualDownloadWorkers').value || 4)
+        }, job => { message.textContent = `① ${job.message || '正在抓取'} · ${job.progress || 0}%`; });
+        const id = result.capture.video_id;
+        const resolution = result.capture.width && result.capture.height
+          ? `${result.capture.width}×${result.capture.height}` : '原始分辨率';
+        document.querySelector('#douyinShare').value = '';
+        message.textContent = `第 1 步完成：视频 ${id}（${resolution}）已入库。请在下方卡片点击“② 识别并翻译口播”。`;
+        await load();
+        document.querySelector(`.card[data-id="${id}"]`)?.scrollIntoView({behavior:'smooth', block:'start'});
+      } catch(err) {
+        message.className = 'capture-message error-text';
+        message.textContent = err.message;
+      } finally {
+        setCaptureModeButtonsDisabled(false);
+      }
+    };
+
+    document.querySelector('#captureVideo').onclick = async e => {
+      const share_text = document.querySelector('#douyinShare').value.trim();
+      const message = document.querySelector('#captureMessage');
+      if (!share_text) {
+        message.className = 'capture-message error-text';
+        message.textContent = '请先粘贴抖音链接或整段分享文案';
+        return;
+      }
+      setCaptureModeButtonsDisabled(true);
+      message.className = 'capture-message';
+      message.textContent = '1/4 正在抓取原画视频…';
+      try {
+        const result = await runCaptureJob({
+          share_text,
+          force:false,
+          strategy:document.querySelector('#manualCaptureStrategy').value,
+          download_workers:Number(document.querySelector('#manualDownloadWorkers').value || 4)
+        }, job => { message.textContent = `1/4 ${job.message || '正在抓取'} · ${job.progress || 0}%`; });
+        const id = result.capture.video_id;
+        const resolution = result.capture.width && result.capture.height
+          ? `${result.capture.width}×${result.capture.height}` : '原始分辨率';
+
+        message.textContent = `2/4 视频 ${id}（${resolution}）正在识别并翻译口播…`;
+        await runTranslationJob([id], {
+          force: false,
+          onProgress: job => { message.textContent = `2/4 视频 ${id} · ${job.message}`; }
+        });
+
+        message.textContent = `3/4 正在生成英文配音字幕成片，并保留原视频音乐…`;
+        await runDubJob([id], {
+          ...automaticDubOptions(),
+          onProgress: job => { message.textContent = `3/4 视频 ${id} · ${job.message}`; }
+        });
+
+        message.textContent = `4/4 正在自动填写 SELF_ONLY 发布参数并提交 TikTok Sandbox…`;
+        const publishJob = await submitSandboxAutomatically(id, job => {
+          message.textContent = `4/4 ${job.message || '正在提交 TikTok Sandbox'}`;
+        });
+        document.querySelector('#douyinShare').value = '';
+        message.textContent = `已提交 TikTok Sandbox · publish_id：${publishJob.publish_id || '处理中'} · 正在等待平台处理`;
+        await load();
+        document.querySelector(`.card[data-id="${id}"]`)?.scrollIntoView({behavior:'smooth', block:'start'});
+        monitorAutomaticPublish(id, message);
+      } catch(err) {
+        message.className = 'capture-message error-text';
+        message.textContent = err.message;
+      } finally { setCaptureModeButtonsDisabled(false); }
+    };
+    document.querySelector('#douyinShare').addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') document.querySelector('#captureStepByStep').click();
+    });
+    document.querySelector('#saveRoot').onclick = async e => {
+      const path = document.querySelector('#libraryRoot').value.trim();
+      e.target.disabled = true; statusEl.textContent = '正在切换视频目录…';
+      try {
+        const result = await api('/api/settings/library-root', {method:'POST', body:JSON.stringify({path})});
+        statusEl.textContent = result.message;
+        await load();
+      } catch(err) { statusEl.textContent = err.message; }
+      finally { e.target.disabled = false; }
+    };
+    document.querySelector('#libraryRoot').addEventListener('keydown', event => {
+      if (event.key === 'Enter') document.querySelector('#saveRoot').click();
+    });
+    document.querySelector('#selectAll').onchange = event => {
+      document.querySelectorAll('.item-check').forEach(check => check.checked = event.target.checked);
+      updateSelection();
+    };
+    document.querySelector('#translateSelected').onclick = async e => {
+      const video_ids = selectedIds();
+      if (!video_ids.length) return;
+      e.target.disabled = true; statusEl.textContent = `正在翻译选中的 ${video_ids.length} 条视频…`;
+      try {
+        const result = await runTranslationJob(video_ids, {
+          force: false,
+          onProgress: job => { statusEl.textContent = job.message || `翻译进度 ${job.progress || 0}%`; }
+        });
+        statusEl.textContent = `完成：${result.success_count} 条成功，${result.failure_count} 条失败`;
+        await load();
+      } catch(err) { statusEl.textContent = err.message; }
+      finally { e.target.disabled = false; }
+    };
+    document.querySelector('#originalAudioVolume').addEventListener('input', event => {
+      document.querySelector('#originalAudioVolumeValue').textContent = `${event.target.value}%`;
+    });
+    document.querySelector('#dubSelected').onclick = async e => {
+      const video_ids = selectedIds();
+      if (!video_ids.length) return;
+      const voice_name = document.querySelector('#voiceName').value;
+      const voice_rate = Number(document.querySelector('#voiceRate').value || 1.12);
+      const quality = document.querySelector('#videoQuality').value;
+      const subtitle_mode = document.querySelector('#subtitleMode').value;
+      const asr_model = document.querySelector('#asrModel').value;
+      const encoder = document.querySelector('#videoEncoder').value;
+      const preserve_original_audio = document.querySelector('#preserveOriginalAudio').checked;
+      const original_audio_volume = Number(document.querySelector('#originalAudioVolume').value || 28) / 100;
+      const duck_original_audio = document.querySelector('#duckOriginalAudio').checked;
+      e.target.disabled = true; statusEl.textContent = `正在生成选中的 ${video_ids.length} 条英文成片…`;
+      try {
+        const result = await runDubJob(video_ids, {
+          voiceName: voice_name,
+          voiceRate: voice_rate,
+          quality,
+          subtitleMode: subtitle_mode,
+          asrModel: asr_model,
+          encoder,
+          preserveOriginalAudio: preserve_original_audio,
+          originalAudioVolume: original_audio_volume,
+          duckOriginalAudio: duck_original_audio,
+          force: false,
+          onProgress: job => { statusEl.textContent = `${job.message || '正在生成英文成片'} · ${job.progress || 0}%`; }
+        });
+        statusEl.textContent = `英文成片完成：${result.success_count} 条成功，${result.failure_count} 条失败`;
+        await load();
+      } catch(err) { statusEl.textContent = err.message; }
+      finally { e.target.disabled = false; }
+    };
+    document.querySelector('#translateAll').onclick = async e => {
+      e.target.disabled=true; statusEl.textContent='翻译任务正在转入后台…';
+      try {
+        const result=await runTranslationJob(items.map(item => item.video_id), {
+          force:false,
+          onProgress: job => { statusEl.textContent = job.message || `翻译进度 ${job.progress || 0}%`; }
+        });
+        statusEl.textContent=`完成：${result.success_count} 条成功，${result.failure_count} 条失败`;
+        await load();
+      } catch(err) { statusEl.textContent=err.message; }
+      finally { e.target.disabled=false; }
+    };
+    document.querySelector('#deleteSelected').onclick = async e => {
+      const video_ids = selectedIds();
+      if (!video_ids.length) return;
+      if (!window.confirm(`确定删除选中的 ${video_ids.length} 条视频吗？\n\n原视频、英文成片、字幕、配音和翻译记录会一起删除。此操作不可撤销。`)) return;
+      e.target.disabled = true; statusEl.textContent = `正在删除选中的 ${video_ids.length} 条视频…`;
+      try {
+        const result = await api('/api/delete-selected', {method:'POST', body:JSON.stringify({video_ids})});
+        statusEl.textContent = `删除完成：${result.success_count} 条成功，${result.failure_count} 条失败 · 释放 ${formatBytes(result.freed_bytes)}`;
+        await load();
+      } catch(err) { statusEl.textContent=err.message; }
+      finally { e.target.disabled=false; }
+    };
+    document.querySelector('#subtitleMode').onchange = e => {
+      document.querySelector('#asrModel').disabled = e.target.value !== 'speech';
+    };
+    load().catch(err => { statusEl.textContent=err.message; grid.innerHTML=`<div class="error">${esc(err.message)}</div>`; });
+  </script>
+</body>
+</html>
